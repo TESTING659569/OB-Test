@@ -2,6 +2,17 @@
 
 This directory contains the GitHub Actions workflow for automated scraping and data collection from Boshamlan.
 
+## Office bucket comparison
+
+`compare_office_buckets.yml` runs daily at 02:00 UTC and can also be started manually. It compares the office `.xlsx` files under `boshamlan-data/offices/year=YYYY/month=MM/day=DD/excel files/` for dates present in both buckets. Dates found in only one bucket are skipped; differences in filenames or workbook data on shared dates fail the run. The derived `Relative Date` column is ignored.
+
+Configure these repository secrets before running it:
+
+- `CF_R2_ACCESS_KEY_ID`, `CF_R2_SECRET_ACCESS_KEY`, `CF_R2_ENDPOINT_URL`, `CF_R2_BUCKET_NAME`
+- `CF_R2_ACCESS_KEY_ID2`, `CF_R2_SECRET_ACCESS_KEY2`, `CF_R2_ENDPOINT_URL2`, `CF_R2_BUCKET_NAME2`
+
+The workflow run summary lists dates compared and per-day differences. Credentials are read from Actions secrets and are not printed.
+
 ## Workflow
 
 ### `scraper.yml` - Daily Scraper Pipeline
