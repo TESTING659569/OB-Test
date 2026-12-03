@@ -111,16 +111,28 @@ def _worksheet_rows(worksheet: Any) -> list[tuple[Any, ...]]:
     return normalized
 
 
-def workbook_difference_count(first: bytes, second: bytes) -> int:
-    """Count differing workbook sheets/cells, ignoring derived Relative Date values."""
+def workbook_differences(first: bytes, second: bytes, detail_limit: int = 50) -> dict[str, Any]:
+    """Return differing workbook cells, ignoring derived Relative Date values."""
     workbook_a = openpyxl.load_workbook(BytesIO(first), read_only=True, data_only=True)
     workbook_b = openpyxl.load_workbook(BytesIO(second), read_only=True, data_only=True)
     try:
         sheets_a = workbook_a.sheetnames
         sheets_b = workbook_b.sheetnames
         differences = len(set(sheets_a).symmetric_difference(sheets_b))
+        details = []
+        for sheet_name in sorted(set(sheets_a).symmetric_difference(sheets_b)):
+            if len(details) < detail_limit:
+                details.append(
+                    {
+                        "sheet": sheet_name,
+                        "row": "-",
+                        "field": "sheet",
+                        "bucket_a": "present" if sheet_name in sheets_a else "missing",
+                        "bucket_b": "present" if sheet_name in sheets_b else "missing",
+                    }
+                )
 
-        for sheet_name in set(sheets_a).intersection(sheets_b):
+        for sheet_name in sorted(set(sheets_a).intersection(sheets_b)):
             rows_a = _worksheet_rows(workbook_a[sheet_name])
             rows_b = _worksheet_rows(workbook_b[sheet_name])
             row_count = max(len(rows_a), len(rows_b))
@@ -133,10 +145,48 @@ def workbook_difference_count(first: bytes, second: bytes) -> int:
                     value_b = values_b[column_index] if column_index < len(values_b) else None
                     if value_a != value_b:
                         differences += 1
-        return differences
+                        if len(details) < detail_limit:
+                            headers = rows_a[0] if rows_a else (rows_b[0] if rows_b else ())
+                            field = (
+                                str(headers[column_index])
+                                if column_index < len(headers) and headers[column_index] is not None
+                                else f"column {column_index + 1}"
+                            )
+                            details.append(
+                                {
+                                    "sheet": sheet_name,
+                                    "row": row_index + 1,
+                                    "field": field,
+                                    "bucket_a": value_a,
+                                    "bucket_b": value_b,
+                                }
+                            )
+        return {
+            "difference_count": differences,
+            "details": details,
+            "details_truncated": max(0, differences - len(details)),
+        }
     finally:
         workbook_a.close()
         workbook_b.close()
+
+
+def workbook_difference_count(first: bytes, second: bytes) -> int:
+    """Count differing workbook sheets/cells, ignoring derived Relative Date values."""
+    return workbook_differences(first, second, detail_limit=0)["difference_count"]
+
+
+def _display_value(value: Any, limit: int = 180) -> str:
+    if value is None:
+        return "<blank>"
+    text = str(_normalize_cell(value)).replace("\r", " ").replace("\n", " ")
+    if len(text) > limit:
+        return text[: limit - 3] + "..."
+    return text
+
+
+def _markdown_value(value: Any) -> str:
+    return _display_value(value).replace("|", "\\|").replace("`", "'")
 
 
 def _download(client: Any, bucket: str, key: str) -> bytes:
@@ -166,9 +216,9 @@ def compare_buckets(
         for filename in sorted(names_a.intersection(names_b)):
             data_a = _download(client_a, bucket_a, files_a[day][filename])
             data_b = _download(client_b, bucket_b, files_b[day][filename])
-            difference_count = workbook_difference_count(data_a, data_b)
-            if difference_count:
-                changed.append({"filename": filename, "differences": difference_count})
+            workbook_diff = workbook_differences(data_a, data_b)
+            if workbook_diff["difference_count"]:
+                changed.append({"filename": filename, **workbook_diff})
         results.append(
             {
                 "date": day,
@@ -229,6 +279,29 @@ def _write_github_summary(report: dict[str, Any]) -> None:
                 f"| {len(result['missing_from_bucket_b'])} "
                 f"| {len(result['changed_files'])} |"
             )
+            for item in result["changed_files"]:
+                lines.extend(
+                    [
+                        "",
+                        f"**{result['date']} — `{item['filename']}` "
+                        f"({item['difference_count']} differences):**",
+                        "",
+                        "| Sheet | Row | Field | Bucket 1 value | Bucket 2 value |",
+                        "|---|---:|---|---|---|",
+                    ]
+                )
+                for detail in item["details"]:
+                    lines.append(
+                        f"| {_markdown_value(detail['sheet'])} | {detail['row']} "
+                        f"| {_markdown_value(detail['field'])} "
+                        f"| `{_markdown_value(detail['bucket_a'])}` "
+                        f"| `{_markdown_value(detail['bucket_b'])}` |"
+                    )
+                if item["details_truncated"]:
+                    lines.append(
+                        f"\n_Showing first {len(item['details'])} differences; "
+                        f"{item['details_truncated']} more omitted._"
+                    )
     else:
         lines.append("No dates with office Excel data were present in both buckets; nothing was compared.")
 
@@ -276,13 +349,28 @@ def main() -> int:
         if missing_b:
             print(f"  Missing from bucket 2: {', '.join(missing_b)}")
         for item in changed:
-            print(f"  Changed: {item['filename']} ({item['differences']} differing cells/sheets)")
+            print(f"  Changed: {item['filename']} ({item['difference_count']} differing cells/sheets)")
+            for detail in item["details"]:
+                print(
+                    f"    {detail['sheet']} row {detail['row']} / {detail['field']}: "
+                    f"bucket 1={_display_value(detail['bucket_a'])!r}; "
+                    f"bucket 2={_display_value(detail['bucket_b'])!r}"
+                )
+            if item["details_truncated"]:
+                print(
+                    f"    ... {item['details_truncated']} additional differences omitted "
+                    f"(showing up to 50)"
+                )
         has_differences = has_differences or bool(missing_a or missing_b or changed)
 
     _write_github_summary(report)
     if not report["shared_dates"]:
         print("No shared data dates; no comparisons were needed.")
         return 0
+    if has_differences:
+        print("Differences found; failing validation with exit code 1.")
+    else:
+        print("All compared office workbooks match.")
     return 1 if has_differences else 0
 
 

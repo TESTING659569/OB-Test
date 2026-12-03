@@ -4,7 +4,7 @@ This directory contains the GitHub Actions workflow for automated scraping and d
 
 ## Office bucket comparison
 
-`compare_office_buckets.yml` runs daily at 02:00 UTC and can also be started manually. It compares the office `.xlsx` files under `boshamlan-data/offices/year=YYYY/month=MM/day=DD/excel files/` for dates present in both buckets. Dates found in only one bucket are skipped; differences in filenames or workbook data on shared dates fail the run. The derived `Relative Date` column is ignored.
+`compare_office_buckets.yml` runs daily at 02:00 UTC and can also be started manually. It compares the office `.xlsx` files under `boshamlan-data/offices/year=YYYY/month=MM/day=DD/excel files/` for dates present in both buckets. Dates found in only one bucket are skipped; differences in filenames or workbook data on shared dates fail the run with exit code 1. The step log and run summary show the changed sheet, row, field, and both bucket values (up to 50 cell differences per workbook). The derived `Relative Date` column is ignored.
 
 Configure these repository secrets before running it:
 

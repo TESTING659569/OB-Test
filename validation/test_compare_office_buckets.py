@@ -9,6 +9,7 @@ from validation.compare_office_buckets import (
     _date_from_key,
     compare_buckets,
     workbook_difference_count,
+    workbook_differences,
 )
 
 
@@ -84,6 +85,26 @@ class CompareOfficeBucketsTests(unittest.TestCase):
 
         self.assertEqual(workbook_difference_count(first, same_data), 0)
         self.assertGreater(workbook_difference_count(first, changed_data), 0)
+
+    def test_returns_field_and_values_for_workbook_differences(self):
+        diff = workbook_differences(
+            workbook_bytes("10", "today"),
+            workbook_bytes("11", "yesterday"),
+        )
+
+        self.assertEqual(diff["difference_count"], 1)
+        self.assertEqual(
+            diff["details"],
+            [
+                {
+                    "sheet": "main",
+                    "row": 2,
+                    "field": "Views",
+                    "bucket_a": "10",
+                    "bucket_b": "11",
+                }
+            ],
+        )
 
     def test_compares_only_dates_present_in_both_buckets(self):
         prefix = "boshamlan-data/offices"
