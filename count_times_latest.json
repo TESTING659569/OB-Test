@@ -1,56 +1,56 @@
 {
-  "scraped_at": "2026-12-05T05:44:46",
-  "scraped_at_utc": "2026-12-05T05:44:46Z",
+  "scraped_at": "2026-12-05T15:15:28",
+  "scraped_at_utc": "2026-12-05T15:15:28Z",
   "upload_to_cloudflare": false,
   "properties": {
     "success": true,
-    "total_ads": 259,
+    "total_ads": 443,
     "by_category": {
       "rent": {
-        "total_ads": 147,
+        "total_ads": 232,
         "subcategories": {
-          "عقارات": 73,
-          "شقة": 52,
-          "بيت": 16,
+          "عقارات": 116,
+          "شقة": 76,
+          "بيت": 31,
           "أرض": 0,
           "عمارة": 3,
           "شاليه": 1,
           "مزرعة": 0,
           "تجاري": 1,
-          "مكتب": 1
+          "مكتب": 4
         }
       },
       "sale": {
-        "total_ads": 108,
+        "total_ads": 206,
         "subcategories": {
-          "عقارات": 54,
-          "شقة": 2,
-          "بيت": 28,
-          "أرض": 17,
-          "عمارة": 5,
+          "عقارات": 103,
+          "شقة": 3,
+          "بيت": 57,
+          "أرض": 26,
+          "عمارة": 14,
           "شاليه": 1,
           "مزرعة": 0,
-          "تجاري": 1,
+          "تجاري": 2,
           "مكتب": 0
         }
       },
       "exchange": {
-        "total_ads": 4,
+        "total_ads": 5,
         "subcategories": {
           "بيوت": 0,
-          "أراضي": 4
+          "أراضي": 5
         }
       }
     },
-    "duration_sec": 2244,
+    "duration_sec": 2291,
     "error": null
   },
   "offices": {
     "success": true,
     "offices_count": 149,
-    "filtered_listings": 54,
-    "site_ads_total": 1989,
-    "duration_sec": 906,
+    "filtered_listings": 104,
+    "site_ads_total": 1975,
+    "duration_sec": 1074,
     "error": null
   }
 }
