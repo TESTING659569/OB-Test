@@ -4167,5 +4167,16 @@
     "run_id": "53249017784",
     "run_number": "381",
     "workflow": "Count Ads by Time (no Cloudflare)"
+  },
+  {
+    "scraped_at": "2027-01-02T13:05:08",
+    "scraped_at_utc": "2027-01-02T13:05:08Z",
+    "properties_ads": 263,
+    "offices_filtered_listings": 39,
+    "offices_site_ads_total": 1586,
+    "offices_count": 138,
+    "run_id": "53301288702",
+    "run_number": "382",
+    "workflow": "Count Ads by Time (no Cloudflare)"
   }
 ]
